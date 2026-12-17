@@ -96,6 +96,38 @@ These signals narrow the investigation. A timing measurement alone cannot establ
 
 ## Evaluation and limits
 
+### Three requests that test memory isolation
+
+Imagine a synthetic project note that says, “We selected SQLite for the prototype.” Ask the same question in three runs with otherwise equivalent baseline context. Keep earlier generated answers out of the later input so that ordinary conversation history cannot reveal the choice.
+
+```mermaid
+sequenceDiagram
+    participant T as Test harness
+    participant N as Nafis
+    participant M as Local model
+    T->>N: Ask which database was selected
+    N->>M: Baseline prompt
+    M-->>N: First answer
+    T->>N: Repeat with the reviewed note
+    N->>M: Baseline plus selected evidence
+    M-->>N: Second answer
+    T->>N: Repeat without the note
+    N->>M: Baseline prompt
+    M-->>N: Third answer
+```
+
+| Run | Expected prompt evidence | What a reviewer should accept |
+| --- | --- | --- |
+| Ordinary | No decision supplied | Acknowledge that the choice is unknown |
+| Reviewed | The note names SQLite | Identify the choice without claiming it was deployed |
+| Ordinary again | No reviewed note | Return to uncertainty |
+
+If the third answer names SQLite, inspect the prompt before assigning a cause. A remaining note points to an isolation issue. A clean prompt with a confident answer points to a grounding problem. The reverse also matters. A model might ignore a leaked note and give an apparently correct answer. That's why the test needs both the prompt and the saved reply.
+
+This table describes expected behavior for an illustrative fixture. The recorded development results below have a separate scope.
+
+### Development evidence
+
 The backend test suite and model evaluations answer different questions.
 
 - **Backend behavior.** A development run recorded 1,371 passing tests and 4 skipped tests. A separate acceptance check verified that replies were saved and that a one-run memory trial left the next ordinary prompt unchanged.
